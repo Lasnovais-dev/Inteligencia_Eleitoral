@@ -1,0 +1,153 @@
+Table dim_pessoa {
+  sk_pessoa bigint [pk, increment, note: 'Surrogate Key da pessoa']
+  bk_pessoa varchar(64) [unique, note: 'Business Hash derivado do CPF']
+  nr_cpf_candidato varchar [note: 'CPF da origem, sujeito à política de proteção de dados']
+  nm_candidato varchar
+  nm_social_candidato varchar
+  dt_nascimento date
+  sk_genero int
+  sk_raca int
+  sk_estado_civil int
+  sk_escolaridade int
+  sk_ocupacao int
+}
+
+Table dim_genero {
+  sk_genero int [pk, increment]
+  cd_genero int
+  ds_genero varchar
+}
+
+Table dim_raca {
+  sk_raca int [pk, increment]
+  cd_cor_raca int
+  ds_cor_raca varchar
+}
+
+Table dim_estado_civil {
+  sk_estado_civil int [pk, increment]
+  cd_estado_civil int
+  ds_estado_civil varchar
+}
+
+Table dim_escolaridade {
+  sk_escolaridade int [pk, increment]
+  cd_grau_instrucao int
+  ds_grau_instrucao varchar
+}
+
+Table dim_ocupacao {
+  sk_ocupacao int [pk, increment]
+  cd_ocupacao int
+  ds_ocupacao varchar
+}
+
+Table dim_tipo_eleicao {
+  sk_tipo_eleicao int [pk, increment]
+  cd_tipo_eleicao int
+  nm_tipo_eleicao varchar
+}
+
+Table dim_localidade {
+  sk_localidade int [pk, increment]
+  sg_uf varchar(2)
+  sg_ue varchar
+}
+
+Table dim_eleicao {
+  sk_eleicao int [pk, increment]
+  ano_eleicao int
+  cd_eleicao int
+  ds_eleicao varchar
+  nr_turno int
+  dt_eleicao date
+  tp_abrangencia varchar
+  sk_tipo_eleicao int
+  sk_localidade int
+}
+
+Table dim_partido {
+  sk_partido int [pk, increment]
+  nr_partido int
+  sg_partido varchar
+  nm_partido varchar
+}
+
+Table dim_cargo {
+  sk_cargo int [pk, increment]
+  cd_cargo int
+  ds_cargo varchar
+}
+
+Table dim_tipo_bem {
+  sk_tipo_bem int [pk, increment]
+  cd_tipo_bem_candidato int
+  ds_tipo_bem_candidato varchar
+}
+
+Table fato_candidatura {
+  sq_candidato bigint [pk, note: 'Identificador da candidatura na origem TSE']
+  sk_pessoa bigint
+  sk_eleicao int
+  sk_partido int
+  sk_cargo int
+  nr_candidato int
+  cd_situacao_candidatura int
+  ds_situacao_candidatura varchar
+  cd_sit_tot_turno int
+  ds_sit_tot_turno varchar
+  nr_idade_data_posse int
+  vr_despesa_max_campanha decimal(18,2)
+  st_declarar_bens boolean
+}
+
+Table fato_bens {
+  sq_candidato bigint
+  nr_ordem_bem_candidato int
+  sk_tipo_bem int
+  ds_bem_candidato varchar
+  vr_bem_candidato decimal(18,2)
+  dt_ult_atual_bem_candidato date
+  hh_ult_atual_bem_candidato varchar
+  
+  indexes {
+    (sq_candidato, nr_ordem_bem_candidato) [pk]
+  }
+}
+
+Table fato_rede_social {
+  sq_candidato bigint
+  nr_ordem_rede_social int
+  ds_url varchar
+
+  indexes {
+    (sq_candidato, nr_ordem_rede_social) [pk]
+  }
+}
+
+
+// ============================
+// RELACIONAMENTOS
+// ============================
+
+// Pessoa → Domínios
+Ref: dim_pessoa.sk_genero > dim_genero.sk_genero
+Ref: dim_pessoa.sk_raca > dim_raca.sk_raca
+Ref: dim_pessoa.sk_estado_civil > dim_estado_civil.sk_estado_civil
+Ref: dim_pessoa.sk_escolaridade > dim_escolaridade.sk_escolaridade
+Ref: dim_pessoa.sk_ocupacao > dim_ocupacao.sk_ocupacao
+
+// Eleição → Domínios
+Ref: dim_eleicao.sk_tipo_eleicao > dim_tipo_eleicao.sk_tipo_eleicao
+Ref: dim_eleicao.sk_localidade > dim_localidade.sk_localidade
+
+// Fato candidatura → Dimensões
+Ref: fato_candidatura.sk_pessoa > dim_pessoa.sk_pessoa
+Ref: fato_candidatura.sk_eleicao > dim_eleicao.sk_eleicao
+Ref: fato_candidatura.sk_partido > dim_partido.sk_partido
+Ref: fato_candidatura.sk_cargo > dim_cargo.sk_cargo
+
+// Fatos dependentes da candidatura
+Ref: fato_bens.sq_candidato > fato_candidatura.sq_candidato
+Ref: fato_bens.sk_tipo_bem > dim_tipo_bem.sk_tipo_bem
+Ref: fato_rede_social.sq_candidato > fato_candidatura.sq_candidato
